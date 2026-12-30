@@ -4,6 +4,7 @@ const PLAY_URL = "https://kfh9gkfnw4-crypto.github.io/kiwoo-ai-site/play/";
 const STORE_NAME = {ko:"AI 키우기 - 키우", en:"Kiwoo: Raise Your AI", ja:"Kiwoo AI育成"};
 const WEB_COPY = {
   "앱에서는 48주를 키우고, 결말은 78가지예요.": ["In the app, 48 weeks lead to 78 endings.", "アプリでは48週間育てて、結末は78種類あります。"],
+  "48주 전체 판은 App Store에 있어요.": ["The full 48 weeks are on the App Store.", "48週間すべて遊べる完全版はApp Storeにあります。"],
   "App Store에서 받기": ["Get it on the App Store", "App Storeで入手"],
   "App Store에서 “Kiwoo AI” 검색": ["Search “Kiwoo AI” on the App Store", "App Storeで「Kiwoo AI」を検索"],
   "카드 그림을 저장했어요.": ["Card image saved.", "カード画像を保存しました。"],
@@ -93,7 +94,7 @@ function demoView(m, modal=null) {
     const weekly=t("매주 {0}").replace("{0}",t("일정 3개를 골라 주세요"));
     main=card(`<h1>${escapeHTML(STORE_NAME[m.lang])} · ${e("데모")}</h1><p>${escapeHTML(weekly)}</p>${p("1세대 · 8주를 함께 키워 보세요.")}`)+portrait()
       +card(`<label for="name">${e("이름")}<input id="name" autocomplete="off" value="${escapeHTML(m.nameDraft)}" aria-describedby="name-help"></label><p id="name-help" class="small">${e("한글 2자 · 일본어 4자 · 그 밖의 문자 6자")}</p>`)
-      +card(`<details><summary>${e("패러디 고지")}</summary>${p(m.c.disclaimer)}</details>`);
+      +card(`<p class="small"><a class="full" href="${STORE_URL}" target="_blank" rel="noopener">${e("48주 전체 판은 App Store에 있어요.")}</a></p><details><summary>${e("패러디 고지")}</summary>${p(m.c.disclaimer)}</details>`);
     actions=(m.s?button("이어하기","continue",{primary:true}):"")+button("처음부터","new",{primary:!m.s});
   } else if (m.screen==="home") {
     const board=m.json("careBoard",m.state());

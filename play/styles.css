@@ -97,7 +97,8 @@ summary { min-height: 48px; padding: 12px 0; cursor: pointer; }
 .ending-art { max-height: 300px; }
 .ending-card { text-align: center; }
 a.store { display: grid; place-items: center; min-height: 56px; padding: 8px 16px; border: 12px solid transparent; border-image: var(--primary) 48 fill / 12px / 0 stretch; color: var(--button-ink); font-size: 15px; font-weight: 650; text-align: center; text-decoration: none; }
-a.store:focus-visible { outline: 3px solid #c8680e; outline-offset: 2px; }
+a.full { display: inline-block; padding: 12px 0; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+a.full:focus-visible, a.store:focus-visible { outline: 3px solid #c8680e; outline-offset: 2px; }
 :lang(ko) :is(p, h1, h2, h3, button, a) { word-break: keep-all; }
 :lang(ja) :is(p, h1, h2, h3, button, a, summary, label, .hud) { line-break: strict; word-break: auto-phrase; }
 :lang(ja) :is(h1, h2, h3, button) { text-wrap: balance; }
