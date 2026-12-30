@@ -262,9 +262,10 @@ if (typeof document!=="undefined") {
   const game=new WebDemo(DEMO_RESOURCES,storage), shell=document.getElementById("app"), dialog=document.getElementById("sheet");
   let modal=null, resumeScreen=game.screen, autoRun=false, autoTimer=null;
   game.screen="title";
-  // A first visit follows the browser: Korean and Japanese as they are, everyone else in English.
-  if (!game.s && typeof navigator!=="undefined" && navigator.language) {
-    const browser=navigator.language.slice(0,2).toLowerCase();
+  // A first visit follows the address (play/en/), then the browser: Korean and Japanese as they are, everyone else in English.
+  const address=typeof location==="undefined"?null:/\/(ko|en|ja)\/(index\.html)?$/.exec(location.pathname);
+  if (!game.s && (address || typeof navigator!=="undefined" && navigator.language)) {
+    const browser=address?address[1]:navigator.language.slice(0,2).toLowerCase();
     game.changeLanguage(["ko","ja"].includes(browser)?browser:"en");
   }
   function setMarkup(element,html) {
