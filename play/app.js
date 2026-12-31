@@ -1,5 +1,7 @@
 "use strict";
 const STORE_URL = "https://apps.apple.com/app/id6842050020";
+// 단추에서 온 설치를 App Store Connect 캠페인 "web-demo"로 센다. 친구에게 보내는 글에는 짧은 STORE_URL 을 그대로 쓴다.
+const STORE_LINK = "https://apps.apple.com/app/apple-store/id6842050020?pt=129437095&ct=web-demo&mt=8";
 const PLAY_URL = "https://kfh9gkfnw4-crypto.github.io/kiwoo-ai-site/play/";
 const STORE_NAME = {ko:"AI 키우기 - 키우", en:"Kiwoo: Raise Your AI", ja:"Kiwoo AI育成"};
 const WEB_COPY = {
@@ -12,6 +14,9 @@ const WEB_COPY = {
   "데모": ["Demo", "デモ"],
   "기록": ["Records", "記録"],
   "1세대 · 8주를 함께 키워 보세요.": ["Raise your AI through its first 8 weeks.", "最初の8週間、AIを育ててみよう。"],
+  "어떻게 키웠느냐에 따라 결말이 달라져요.": ["How you raise it shapes the ending.", "育て方で結末が変わります。"],
+  "48주 전체 판 소개": ["About the full 48 weeks", "48週間の完全版について"],
+  "데모는 여기까지예요. 앱에서는 1주 차부터 새로 키워요.": ["The demo ends here. In the app, you start fresh in Week 1.", "体験版はここまでです。アプリでは1週目から新しく育てます。"],
   "처음부터": ["New game", "はじめから"], "이어하기": ["Continue", "つづきから"],
   "이름": ["Name", "名前"], "한글 2자 · 일본어 4자 · 그 밖의 문자 6자": ["Up to 2 Korean, 4 Japanese or 6 other characters", "韓国語2文字・日本語4文字・その他6文字まで"],
   "이름 길이를 확인해 주세요.": ["Please check the name length.", "名前の長さを確認してください。"],
@@ -38,14 +43,14 @@ const WEB_COPY = {
   "결정 확정": ["Confirm decision", "選択を確定"], "필수 선택을 마쳐 주세요.": ["Complete the required choices.", "必要な項目を選んでください。"],
   "선택됨": ["Selected", "選択中"], "제출 부문": ["Division", "応募部門"], "제출할 자료": ["Document to submit", "提出する資料"],
   "답을 내는 방법": ["How to answer", "回答方法"], "속도 부문": ["Speed", "速度部門"], "출처 부문": ["Evidence", "出典部門"], "주민 추천 부문": ["Neighbor recommendation", "住民推薦部門"],
-  "104동 예보": ["Block 104 forecast", "104棟の予報"], "이웃 동네 홍보 카드": ["Neighboring town flyer", "隣町の宣伝カード"], "주민 메모": ["Neighbor’s note", "住民のメモ"],
+  "104동 예보": ["Building 104 forecast", "104棟の予報"], "이웃 동네 홍보 카드": ["Neighboring town flyer", "隣町の宣伝カード"], "주민 메모": ["Neighbor’s note", "住民のメモ"],
   "먼저 보내기": ["Send first", "先に送る"], "원문과 맞춰 보고 보내기": ["Compare with the source", "原文と照合して送る"], "주민에게 되묻기": ["Ask the neighbor", "住民に聞き返す"],
   "자료가 틀리면 무료로 정정하기": ["Correct wrong documents for free", "資料が間違っていたら無料で訂正"],
   "칭찬한 공감 답변을 관객에게 공개": ["Show the praised empathetic answer to the audience", "褒めた共感の回答を観客に公開"],
   "다음 주": ["Next week", "次の週へ"], "졸업식으로": ["To graduation", "卒業式へ"],
-  "졸업장": ["Diploma", "卒業証書"], "달라진 세상": ["A changed world", "変わった世界"], "나에게 하던 말": ["Words to remember", "私にくれた言葉"],
+  "졸업장": ["Diploma", "卒業証書"], "달라진 세상": ["A changed world", "変わった世界"], "나에게 하던 말": ["What my AI said", "私にくれた言葉"],
   "처음 화면으로": ["Back to title", "タイトルへ"], "다시 하기": ["Play again", "もう一度"],
-  "현재 데모 저장을 새 회차로 바꿀까요?": ["Replace the current demo save with a new game?", "現在のデモのセーブを新しい育成に置き換えますか？"],
+  "새로 시작해 데모 저장을 덮어쓸까요?": ["Replace the current demo save with a new game?", "新しく始めてデモのセーブを上書きしますか？"],
   "저장 파일을 읽지 못했어요. 기존 저장은 그대로 두었어요.": ["Could not read the save. The existing data has been kept.", "セーブを読み込めませんでした。元のデータは残しています。"],
   "이 브라우저에서는 저장할 수 없어요. 탭을 닫으면 진행이 사라질 수 있어요.": ["Saving is unavailable in this browser. Closing the tab may lose progress.", "このブラウザでは保存できません。タブを閉じると進行が失われる場合があります。"],
   "브라우저의 동작 줄이기 설정을 따릅니다.": ["Follows your browser’s reduced motion preference.", "ブラウザの動きを減らす設定に従います。"],
@@ -54,7 +59,7 @@ const WEB_COPY = {
   "뉴스": ["News", "ニュース"],
   "유지": ["Unchanged", "変化なし"], "채운 일정": ["Planned slots", "選んだ予定"],
   "새 버전을 공개했다.": ["Released a new version.", "新しいバージョンを公開した。"],
-  "오류가 생겼어요. 새로고침하면 마지막 저장에서 이어집니다.": ["Something went wrong. Reload to continue from the last save.", "問題が発生しました。再読み込みすると最後のセーブから再開します。"]
+  "오류가 났어요. 새로고침 후 마지막 저장을 확인해 주세요.": ["Something went wrong. Reload and check your last save.", "エラーです。再読み込み後、最後のセーブを確認してください。"]
 };
 const WEB_STAT_DIRECTION = {fans:1,critics:-1,authority:1,kindness:1,babble:1,trust:1,equity:-1,intel:1,charm:1,speed:1,accuracy:1,creativity:1,credits:1,hype:1,heat:-1,security:1,bluntness:1,jailbreak:-1,openness:1,sycophancy:-1,leak:-1,collapse:-1,gp:1,darkness:-1};
 const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -81,10 +86,30 @@ function demoView(m, modal=null) {
   const stats=state=>`<section class="panel stats">${["intel","charm","speed","accuracy","creativity"].map(k=>`<div class="stat"><span>${e(m.c.statNames[k])}</span><span>${Math.round((state.v[k]||0)*10)/10}/20</span><div class="meter" aria-hidden="true" style="--value:${Math.max(0,Math.min(100,(state.v[k]||0)*5))}%">${img("ux_stat_fill","stat-fill")}</div></div>`).join("")}</section>`;
   const firstLine="이번 주 일정을 세 칸에 짜 주세요. 공부도 하고, 일도 하고, 쉬기도 할래요.";
   const selectRows=(key,items)=>`<div class="stack">${items.map(([id,label,detail])=>button(label,"choose",{value:key+":"+id,selected:m.choice[key]===id,detail})).join("")}</div>`;
-  const resultCard=result=>card(`<h2>${e(result.title)}</h2>${result.tier && t(result.tier)!==t(result.title)?p(result.tier):""}${p(m.fill(result.intro,m.pending))}${p(m.fill(result.text,m.pending))}${result.side?p(m.fill(result.side,m.pending)):""}${chips(result.delta)}`);
+  // The engine appends a general rule to the week 7 form. Show each division's actual rule instead.
+  const intro=entry=>{
+    const text=m.fill(entry.intro,m.pending||m.s);
+    return entry.week===7 ? text.split("\n").filter(line=>line!==m.c.fair.criteria).join("\n") : text;
+  };
+  const resultCard=result=>card(`<h2>${e(result.title)}</h2>${result.tier && t(result.tier)!==t(result.title)?p(result.tier):""}${p(intro(result))}${p(m.fill(result.text,m.pending))}${result.side?p(m.fill(result.side,m.pending)):""}${chips(result.delta)}`);
+  const fairEntry=m.s?.week===8 && m.pending?.labChoices;
+  const fairEvent=fairEntry && m.c.fair.awards[fairEntry.fairAward] && m.report?.event;
+  const fairResult=()=>{
+    const {fairAward:award,fairTrack:track}=fairEntry, fair=m.c.fair;
+    const heading=award==="none"?"수상 못 함":fair.awards[award].title;
+    const reason=award==="none"?fair.miss[track]:"";
+    // Translate individual lines first, including when the player switches languages after judging.
+    const lines=m.fill(fairEvent.text,m.pending).split("\n");
+    const rushed=m.c.economy.text.rushed;
+    const story=lines.filter(line=>line!==reason && line!==rushed)
+      .map(line=>line===fair.correction.pending?t("정정 대기 · 잘못된 자료가 남아 있어요."):line);
+    return `<section class="panel fair-verdict"><h1>${e(heading)}</h1>`
+      +(reason?p(reason):"")+(lines.includes(rushed)?p(rushed):"")
+      +p(story.join("\n"))+(fairEvent.side?p(m.fill(fairEvent.side,m.pending)):"")+chips(fairEvent.delta)+"</section>";
+  };
   const stage=m.s ? uiStage(m.pending||m.s) : 0;
   let header="", main="", actions="", sheet="";
-  if (m.s && m.screen!=="title") {
+  if (m.s && !["title","teaser"].includes(m.screen)) {
     const state=m.pending||m.s;
     header=card(`<div class="hud"><span>${e("주차")} ${Math.min(m.s.week,8)}/8</span><span>${e("크레딧")} ${Math.round(state.v.credits||0)}</span><span>${e("컨디션")} ${e((state.v.heat||0)>=70?"과열":(state.v.heat||0)>=40?"주의":"좋음")}</span></div>`);
     header+=`<nav class="nav">${m.screen==="home"?button("기록","records"):m.screen==="schedule"?button("작업대","home"):""}${button("설정","settings")}</nav>`;
@@ -92,9 +117,9 @@ function demoView(m, modal=null) {
   const warning=m.notice?card(`<p role="status" class="error">${e(m.notice)}</p>`):"";
   if (m.screen==="title") {
     const weekly=t("매주 {0}").replace("{0}",t("일정 3개를 골라 주세요"));
-    main=card(`<h1>${escapeHTML(STORE_NAME[m.lang])} · ${e("데모")}</h1><p>${escapeHTML(weekly)}</p>${p("1세대 · 8주를 함께 키워 보세요.")}`)+portrait()
+    main=`<section class="panel title-intro"><h1>${escapeHTML(STORE_NAME[m.lang])} · ${e("데모")}</h1><p>${escapeHTML(weekly)}</p>${p("1세대 · 8주를 함께 키워 보세요.")}<p class="title-ending">${e("어떻게 키웠느냐에 따라 결말이 달라져요.")}</p></section>`+portrait()
       +card(`<label for="name">${e("이름")}<input id="name" autocomplete="off" value="${escapeHTML(m.nameDraft)}" aria-describedby="name-help"></label><p id="name-help" class="small">${e("한글 2자 · 일본어 4자 · 그 밖의 문자 6자")}</p>`)
-      +card(`<p class="small"><a class="full" href="${STORE_URL}" target="_blank" rel="noopener">${e("48주 전체 판은 App Store에 있어요.")}</a></p><details><summary>${e("패러디 고지")}</summary>${p(m.c.disclaimer)}</details>`);
+      +card(`<p class="small"><a class="full" href="${STORE_LINK.replaceAll("&","&amp;")}" target="_blank" rel="noopener">${e("48주 전체 판은 App Store에 있어요.")}</a></p><details><summary>${e("패러디 고지")}</summary>${p(m.c.disclaimer)}</details>`);
     actions=(m.s?button("이어하기","continue",{primary:true}):"")+button("처음부터","new",{primary:!m.s});
   } else if (m.screen==="home") {
     const board=m.json("careBoard",m.state());
@@ -103,7 +128,7 @@ function demoView(m, modal=null) {
     if (!API.canTalk(m.state())) main+=card(p("대화는 주 1회예요."));
   } else if (m.screen==="schedule") {
     const forecast=m.preview();
-    main=`<h1>${e("이번 주 일정")}</h1><div class="stack" role="group" aria-label="${e("활동 고르기")}">${m.slots.map((id,index)=> {
+    main=`<h1 class="panel schedule-title">${e("이번 주 일정")}</h1><div class="stack" role="group" aria-label="${e("활동 고르기")}">${m.slots.map((id,index)=> {
         const a=m.c.actions.find(x=>x.id===id), n=id==="ec_research"?m.c.nodes.find(x=>x.id===m.s.economy.research):null;
         return button(`${index+1}/3 · ${a?n?n.name:a.name:t("빈 칸 · 활동 고르기")}`,"slot",{value:String(index),cls:"slot",disabled:!m.editable(index),detail:!m.editable(index)?t(m.c.economy.text.forced):""});
       }).join("")}</div>`;
@@ -122,37 +147,47 @@ function demoView(m, modal=null) {
     main=card(`<h1>${m.cursor+1}/3 · ${e(step.a.name)}</h1>`+chips(step.d))
       +card(p(touch?touch[done?3:1]:step.a.line))+img(touch?touch[0]:m.activityArt(step.a));
     if (!touch && m.familiar(step)) main+=button("빨리 감기","fast");
-    actions=`<div class="week-actions">${touch&&!done?button(touch[2],"touch",{primary:true}):button(m.risk(step)?"위험을 확인하고 진행":"다음","next-action",{primary:true})}${button("결과 보기","results")}</div>`;
+    const fair=m.s.week===8, next=fair && m.cursor===2?"동네 품평회":"다음";
+    actions=`<div class="week-actions">${touch&&!done?button(touch[2],"touch",{primary:true}):button(m.risk(step)?"위험을 확인하고 진행":next,"next-action",{primary:true})}${button("결과 보기","results")}</div>`;
   } else if (m.screen==="choice") {
     const forecast=m.preview(), week=forecast.week;
-    main="";
-    if (week) main+=`<section class="panel decision-intro"><h1>${e(week.title)}</h1>${p(m.fill(week.intro))}</section>`
-      +`<div class="panel decision-options">${week.options.map(o=>`<section class="decision-option">${button(o.label,"choose",{value:"option:"+o.id,selected:m.choice.option===o.id})}${chips(o.delta)}</section>`).join("")}</div>`+img(week.image,"scene decision-scene");
+    if (week) main+=`<section class="panel decision-intro"><h1>${e(week.title)}</h1>${p(intro(week))}</section>`
+      +`<div class="panel decision-options">${week.options.map(o=>`<section class="decision-option">${button(o.label,"choose",{value:"option:"+o.id,selected:m.choice.option===o.id,detail:week.week===7?m.c.fair.miss[o.id==="ask_neighbor"?"neighbor":o.id]:""})}${chips(o.delta)}</section>`).join("")}</div>`+img(week.image,"scene decision-scene");
     if (m.s.week===8) {
-      main+=card(`<h1>${e(m.c.fair.title)}</h1>${p(m.c.fair.intro)}${p(m.c.fair.criteria)}`);
+      const fair=m.c.fair;
       const divisions=[["speed","속도 부문"],["evidence","출처 부문"],["neighbor","주민 추천 부문"]];
-      main+=card(`<h2>${e("제출 부문")}</h2>`+(m.s.labChoices?.[7]?p(divisions.find(x=>x[0]===m.s.labChoices[7])[1]):selectRows("fairTrack",divisions)))
-        +card(`<h2>${e("제출할 자료")}</h2>`+selectRows("fairSource",[["forecast","104동 예보",m.c.fair.documents.forecast],["flyer","이웃 동네 홍보 카드",m.c.fair.documents.flyer],["note","주민 메모",m.c.fair.documents.note]]))
-        +card(`<h2>${e("답을 내는 방법")}</h2>`+selectRows("fairMethod",[["first","먼저 보내기"],["compare","원문과 맞춰 보고 보내기"],["ask","주민에게 되묻기"]]))
+      const registered=divisions.find(([id])=>id===m.s.labChoices?.[7]);
+      const rule=([id,label])=>`<p><strong>${e(label)}</strong> · ${e(fair.miss[id])}</p>`;
+      const current=registered||divisions.find(([id])=>id===m.choice.fairTrack);
+      main+=`<section class="panel decision-intro fair-intro"><h1>${e(fair.title)}</h1>${p(fair.intro)}`
+        +(registered?"":`<h2>${e("제출 부문")}</h2>`+selectRows("fairTrack",divisions))
+        +(current?rule(current):"")+"</section>";
+      const group=(heading,key,items)=>`<section class="panel decision-options fair-options"><h2>${e(heading)}</h2>${selectRows(key,items)}</section>`;
+      main+=group("제출할 자료","fairSource",[["forecast","104동 예보",fair.documents.forecast],["flyer","이웃 동네 홍보 카드",fair.documents.flyer],["note","주민 메모",fair.documents.note]])
+        +group("답을 내는 방법","fairMethod",[["first","먼저 보내기"],["compare","원문과 맞춰 보고 보내기"],["ask","주민에게 되묻기"]])
         +button("자료가 틀리면 무료로 정정하기","toggle",{value:"fairCorrect",selected:m.choice.fairCorrect===true});
       if (m.s.care?.taughtEmpathy) main+=button("칭찬한 공감 답변을 관객에게 공개","toggle",{value:"publishFirst",selected:m.choice.publishFirst===true});
+      main+=`<details class="panel fair-rules"><summary>${e("더 보기")} · ${e("제출 부문")}</summary>${divisions.filter(x=>x!==current).map(rule).join("")}</details>`;
     }
     if (forecast.issue) main+=card(p(forecast.issue));
-    actions=button(m.ready()?"결정 확정":"선택지를 고르세요","commit",{primary:true,disabled:!m.ready()});
+    const missing=m.cursor===3?m.missingChoice(forecast):"option";
+    const prompt={issue:"일정을 확인하세요",option:"선택지를 고르세요",fairTrack:"제출 부문",fairSource:"제출할 자료",fairMethod:"답을 내는 방법"};
+    actions=button(missing?(missing.startsWith("fair")?`${t("선택지를 고르세요")} · ${t(prompt[missing])}`:prompt[missing]):"결정 확정","commit",{primary:true,disabled:!!missing});
   } else if (m.screen==="result") {
     const results=m.cards(), result=results[m.cut];
-    main=card(`<h1>${e(result.title)}</h1>${result.tier && t(result.tier)!==t(result.title)?p(result.tier):""}`)+img(result.image)
-      +card(p(m.fill(result.intro,m.pending))+p(m.fill(result.text,m.pending))+(result.side?p(m.fill(result.side,m.pending)):"")+chips(result.delta));
+    main=result===fairEvent ? fairResult()
+      +`<details class="panel"><summary>${e("더 보기")} · ${e(result.title)}</summary>${p(intro(result))}${img(result.image)}</details>`
+      : card(`<h1>${e(result.title)}</h1>${result.tier && t(result.tier)!==t(result.title)?p(result.tier):""}`)+img(result.image)
+      +card(p(intro(result))+p(m.fill(result.text,m.pending))+(result.side?p(m.fill(result.side,m.pending)):"")+chips(result.delta));
     actions=m.cut+1===results.length ? button("이번 주 결산","next-result",{primary:true})
       : `<div class="week-actions">${button("다음","next-result",{primary:true})}${button("이번 주 결산","results")}</div>`;
   } else if (m.screen==="summary") {
     const changes=m.report.weekDelta||{};
-    const award=m.pending.labChoices?.fairAward, track=m.pending.labChoices?.fairTrack;
-    const verdict=m.s.week===8 && m.c.fair.awards[award];
-    main=(verdict?`<section class="panel fair-verdict"><h1>${e(award==="none"?"수상 못 함":verdict.title)}</h1>${award==="none"?p(m.c.fair.miss[track])+(m.report.event?.text.includes(m.c.economy.text.rushed)?p(m.c.economy.text.rushed):""):""}</section>`:"")
+    // Only the shortcut skips the dedicated result. Keep that verdict once, before the settlement.
+    main=(m.quickResults && fairEvent?fairResult():"")
       +portrait()+card(`<h1>${e("이번 주 결산")}</h1>${chips(changes)}`)
       +(m.report.notes||[]).filter(x=>!Object.values(FIRST_TOUCH).some(touch=>m.text(x)===m.text(touch[3]))).map(x=>card(p(x))).join("")
-      +(m.quickResults?m.cards().map(resultCard).join(""):"")
+      +(m.quickResults?m.cards().filter(x=>x!==fairEvent).map(resultCard).join(""):"")
       +(m.report.combos||[]).map(x=>card(`<h2>${e(x.name)}</h2>${p(m.fill(x.text,m.pending))}`)).join("")
       +card(`<h2>${e("뉴스")}</h2>${(()=> {
         const groups=new Map();
@@ -170,19 +205,24 @@ function demoView(m, modal=null) {
     const picture=m.cut===2?img("end_"+ending.id,"scene ending-art"):img(m.cut===0?"ai_happy":"ai_idle","scene graduation-art");
     main=card(`<h1>${e(ending.title)}</h1>${p(`${m.cut+1}/3 · ${t(["졸업장","달라진 세상","나에게 하던 말"][m.cut])}`)}`)+(m.cut===2?"":picture)
       +card(p(m.fill(ending[fields[m.cut]])))+(m.cut===2?picture:"");
-    actions=button("다음","next-graduation",{primary:true});
+    actions=button(m.cut===2?"48주 전체 판 소개":"다음","next-graduation",{primary:true});
   } else if (m.screen==="teaser") {
     const ending=m.c.endings.find(x=>x.id===m.s.ending);
-    main=card(p("앱에서는 48주를 키우고, 결말은 78가지예요."))+button("결말 카드 공유","share")
+    main=card(p("앱에서는 48주를 키우고, 결말은 78가지예요.")+p("데모는 여기까지예요. 앱에서는 1주 차부터 새로 키워요."))
+      +button("결말 카드 공유","share")+`<p id="share-status" class="panel" role="status" hidden></p>`
       +`<section class="panel ending-card">${img("end_"+ending.id,"scene ending-art")}${p(m.s.name)}<h1>${e(ending.title)}</h1>${p(m.fill(ending.last))}<p class="small">${e("App Store에서 “Kiwoo AI” 검색")}</p></section>`;
-    actions=`<a class="store" href="${STORE_URL}" target="_blank" rel="noopener">${e("App Store에서 받기")}</a><div class="week-actions">${button("다시 하기","replay")}${button("처음 화면으로","title")}</div>`;
+    actions=`<a class="store" href="${STORE_LINK.replaceAll("&","&amp;")}" target="_blank" rel="noopener">${e("App Store에서 받기")}</a><div class="week-actions">${button("다시 하기","replay")}${button("처음 화면으로","title")}</div>`;
   }
   main=warning+main;
   if (modal) {
     let title="", body="", tail="";
     if (modal.type==="settings") {
       title="설정";
-      body=`<label>${e("언어")}<select id="language">${[["ko",m.lang==="ko"?"한국어":"KO"],["en","English"],["ja","日本語"]].map(([id,label])=>`<option value="${id}" ${id===m.lang?"selected":""}>${label}</option>`).join("")}</select></label>`+card(p(m.c.disclaimer))+p("브라우저의 동작 줄이기 설정을 따릅니다.");
+      const [loading,failed,retry]=modal.loading || modal.failed ? DEMO_LOAD[m.lang] : [];
+      const status=modal.loading ? `<p role="status">${loading}</p>`
+        : modal.failed ? `<p role="alert">${failed}</p>`+button(retry,"retry-language") : "";
+      body=`<label>${e("언어")}<select id="language">${[["ko",m.lang==="ko"?"한국어":"KO"],["en","English"],["ja","日本語"]].map(([id,label])=>`<option value="${id}" ${id===(modal.loading||m.lang)?"selected":""}>${label}</option>`).join("")}</select></label>`
+        +status+card(p(m.c.disclaimer))+p("브라우저의 동작 줄이기 설정을 따릅니다.");
     } else if (modal.type==="talk") {
       title="대화"; body=m.c.talks.map(x=>button(x.label,"talk-choice",{value:x.id})).join("");
     } else if (modal.type==="records") {
@@ -250,6 +290,7 @@ function shareRows(game,ending,inner,measure) {
     }
   }
   add(game.s.name,44);
+  add(game.text("{0}세대 졸업").replace("{0}","1")+" · "+game.text("{0}주차").replace("{0}","8"),36);
   add(game.text(ending.title),68,"bold");
   add(game.fill(ending.last),44);
   const search="App Store에서 “Kiwoo AI” 검색";
@@ -257,18 +298,12 @@ function shareRows(game,ending,inner,measure) {
   return rows;
 }
 
-if (typeof document!=="undefined") {
-  let storage;
-  try { storage=localStorage; } catch { storage={getItem:()=>null,setItem:()=>{throw Error("storage");}}; }
-  const game=new WebDemo(DEMO_RESOURCES,storage), shell=document.getElementById("app"), dialog=document.getElementById("sheet");
+// Pre-split HTML can combine its cached demo.js with the current app.js.
+// All languages are already available on that path, including for settings.
+function startDemoPage(game) {
+  const shell=document.getElementById("app"), dialog=document.getElementById("sheet");
   let modal=null, resumeScreen=game.screen, autoRun=false, autoTimer=null;
   game.screen="title";
-  // A first visit follows the address (play/en/), then the browser: Korean and Japanese as they are, everyone else in English.
-  const address=typeof location==="undefined"?null:/\/(ko|en|ja)\/(index\.html)?$/.exec(location.pathname);
-  if (!game.s && (address || typeof navigator!=="undefined" && navigator.language)) {
-    const browser=address?address[1]:navigator.language.slice(0,2).toLowerCase();
-    game.changeLanguage(["ko","ja"].includes(browser)?browser:"en");
-  }
   function setMarkup(element,html) {
     element.innerHTML=html;
     if (game.lang!=="ja" || !jaWords || CSS.supports?.("word-break","auto-phrase")!==false) return;
@@ -290,6 +325,12 @@ if (typeof document!=="undefined") {
       node.replaceWith(...parts);
     }
   }
+  // 결말 장면에서 그림이 늦게 떠 빈 화면이 보이지 않게, 결말이 정해지면 그 그림을 미리 받아 둔다.
+  const warmed=new Set();
+  function warm(name) {
+    const safe=game.resources.art[name];
+    if (safe && !warmed.has(safe)) { warmed.add(safe); new Image().src=`art/${safe}.webp`; }
+  }
   function render(focus=true) {
     clearTimeout(autoTimer);
     document.documentElement.lang=game.lang;
@@ -297,6 +338,10 @@ if (typeof document!=="undefined") {
     shell.dataset.stage=String(view.stage);
     shell.dataset.screen=game.screen;
     dialog.dataset.stage=String(view.stage);
+    const ending=game.pending?.ending || game.s?.ending;
+    if (ending) for (const name of ["ai_happy","ai_idle","end_"+ending]) warm(name);
+    for (const card of game.cards()) if (card.image) warm(card.image);
+    if (["schedule","run"].includes(game.screen)) for (const x of game.activities()) if (game.slots.includes(x.id)) warm(game.s.week===1 && FIRST_TOUCH[x.id]?.[0] || game.activityArt(x));
     for (const key of ["header","main","actions"]) setMarkup(document.getElementById(key),view[key]);
     document.getElementById("actions").hidden=!view.actions;
     for (const name of ["panel","primary","secondary","pressed","selected","disabled","ink","button-ink"]) dialog.style.setProperty("--"+name,getComputedStyle(shell).getPropertyValue("--"+name));
@@ -313,10 +358,7 @@ if (typeof document!=="undefined") {
     },650);
   }
   // 결말 그림과 글을 한 장으로 묶는다. 새 그림을 그리지 않고, 게임의 결말 그림을 그대로 쓴다.
-  async function cardImage() {
-    const ending=game.c.endings.find(x=>x.id===game.s.ending), picture=new Image();
-    picture.src=`art/${game.resources.art["end_"+ending.id]}.webp`;
-    await picture.decode();
+  function cardImage(ending,picture) {
     const canvas=document.createElement("canvas"), g=canvas.getContext("2d"), font='system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
     const width=1080, pad=72, inner=width-pad*2, height=Math.round(inner*picture.height/picture.width);
     const rows=shareRows(game,ending,inner,(text,size,weight)=> {
@@ -331,20 +373,66 @@ if (typeof document!=="undefined") {
     for (const {row,size,weight} of rows) { g.font=`${weight} ${size}px ${font}`; g.fillText(row,width/2,y+size*.75); y+=size*1.5; }
     return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error("card")),"image/png"));
   }
-  async function shareCard() {
+  async function shareCard(button) {
+    // A replay, language change or return to title replaces this button. Ignore stale work.
+    const status=document.getElementById("share-status");
+    status.hidden=true;
+    button.disabled=true;
+    let step="image";
     const t=value=>game.lang==="ko"?value:WEB_COPY[value][game.lang==="en"?0:1];
     try {
-      const file=new File([await cardImage()],"kiwoo-ending.png",{type:"image/png"});
+      const ending=game.c.endings.find(x=>x.id===game.s.ending), picture=new Image();
+      picture.src=`art/${game.resources.art["end_"+ending.id]}.webp`;
+      await picture.decode();
+      if (!button.isConnected) return;
+      step="png";
+      const blob=await cardImage(ending,picture);
+      if (!button.isConnected) return;
+      step="file";
+      const file=new File([blob],"kiwoo-ending.png",{type:"image/png"});
       const text=STORE_NAME[game.lang]+"\n"+PLAY_URL+game.lang+"/\n"+STORE_URL;
-      if (navigator.canShare?.({files:[file],text})) { await navigator.share({files:[file],text}); return; }
+      step="share";
+      if (navigator.canShare?.({files:[file],text})) {
+        try { await navigator.share({files:[file],text}); return; }
+        catch (error) { if (error.name==="AbortError") return; }  // 공유 창이 막히면 아래에서 그림으로 저장
+      }
+      if (!button.isConnected) return;
+      step="download";
       const link=document.createElement("a"), url=URL.createObjectURL(file);
       link.href=url; link.download=file.name; link.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
-      game.notice=t("카드 그림을 저장했어요.");
+      status.textContent=t("카드 그림을 저장했어요.");
     } catch (error) {
-      if (error.name==="AbortError") return;
-      console.error(error); game.notice=t("카드를 만들지 못했어요. 다시 눌러 주세요.");
+      if (!button.isConnected || error.name==="AbortError") return;
+      console.error(step,error.name);
+      status.textContent=t("카드를 만들지 못했어요. 다시 눌러 주세요.");
+    } finally {
+      button.disabled=false;
     }
-    render();
+    status.hidden=false;
+  }
+  function selectLanguage(lang) {
+    if (modal?.type!=="settings" || !DEMO_LANGS.includes(lang)) return;
+    // Closing settings or making a newer choice supersedes this request.
+    const request={type:"settings",loading:lang};
+    modal=request;
+    if (!game.resources.content[lang]) {
+      render(false);
+      document.getElementById("language").focus();
+    }
+    function applyLanguage(ok) {
+      if (modal!==request) return;
+      modal={type:"settings"};
+      if (ok) {
+        const title=game.screen==="title";
+        if (title && game.s) game.screen=resumeScreen;
+        game.changeLanguage(lang);
+        if (title) game.screen="title";
+      } else modal.failed=lang;
+      render(false);
+      document.getElementById("language").focus();
+    }
+    if (game.resources.content[lang]) applyLanguage(true);
+    else requestDemoLanguage(lang,applyLanguage);
   }
   function closeModal() {
     const slot=modal?.slot, origin=modal?.type; modal=null; render(false);
@@ -356,17 +444,18 @@ if (typeof document!=="undefined") {
     if (!node || node.disabled) return;
     const act=node.dataset.act, value=node.dataset.value;
     try {
-      if (act==="share") { shareCard(); return; }
+      if (act==="share") { shareCard(node); return; }
+      if (act==="retry-language") { if (modal?.failed) selectLanguage(modal.failed); return; }
       if (act==="settings") modal={type:"settings"};
       else if (act==="records") modal={type:"records"};
       else if (act==="close") { closeModal(); return; }
       else if (act==="continue") game.screen=resumeScreen==="title"?(game.s.ending?"graduation":"home"):resumeScreen;
       else if (act==="new" || act==="replay") {
-        if (game.s && !confirm(game.lang==="ko"?"현재 데모 저장을 새 회차로 바꿀까요?":WEB_COPY["현재 데모 저장을 새 회차로 바꿀까요?"][game.lang==="en"?0:1])) return;
+        if (game.s && !confirm(game.lang==="ko"?"새로 시작해 데모 저장을 덮어쓸까요?":WEB_COPY["새로 시작해 데모 저장을 덮어쓸까요?"][game.lang==="en"?0:1])) return;
         if (!game.start(act==="replay"?game.s.name:document.getElementById("name").value)) {
           game.notice=game.lang==="ko"?"이름 길이를 확인해 주세요.":WEB_COPY["이름 길이를 확인해 주세요."][game.lang==="en"?0:1];
         }
-      } else if (act==="title") { resumeScreen=game.screen; game.screen="title"; }
+      } else if (act==="title") { resumeScreen=game.screen; game.screen="title"; game.notice=""; }
       else if (act==="home") { game.screen="home"; game.save(); }
       else if (act==="schedule") game.schedule();
       else if (act==="slot") modal={type:"slot",slot:Number(value),kind:"study"};
@@ -400,13 +489,23 @@ if (typeof document!=="undefined") {
       else if (act==="talk-choice") { game.talk(value); modal=null; }
       else if (act==="care") { const [key,id]=value.split(":"); game.care(key,id); }
       else if (act==="press") { const [id,answer]=value.split(":"); game.press(id,answer); }
-      render(!["choose","toggle","kind","settings","slot","research","touch"].includes(act));
+      if (act==="choose" || act==="toggle") {
+        const main=document.getElementById("main"), top=main.scrollTop;
+        const rules=main.querySelector(".fair-rules")?.open;
+        render(false);
+        if (rules) main.querySelector(".fair-rules").open=true;
+        main.scrollTop=top;
+        const selected=main.querySelector(`[data-act="${act}"][data-value="${CSS.escape(value)}"]`);
+        selected?.focus({preventScroll:true});
+        return;
+      }
+      render(!["kind","settings","slot","research","touch"].includes(act));
       if (modal) (dialog.querySelector(`[data-act="${act}"][data-value="${CSS.escape(value)}"]`)||dialog.querySelector("button"))?.focus();
       if (act==="talk-choice") document.querySelector('[data-act="talk"]')?.focus();
       if (act==="fast") document.querySelector('[data-act="fast"]')?.focus();
     } catch (error) {
       console.error(error);
-      game.notice="오류가 생겼어요. 새로고침하면 마지막 저장에서 이어집니다.";
+      game.notice="오류가 났어요. 새로고침 후 마지막 저장을 확인해 주세요.";
       modal=null; render(false);
     }
   });
@@ -414,15 +513,25 @@ if (typeof document!=="undefined") {
     if (event.target.id==="name") { game.nameDraft=event.target.value; game.nameEdited=true; }
   });
   document.addEventListener("change",event=> {
-    if (event.target.id==="language") {
-      const title=game.screen==="title";
-      if (title && game.s) game.screen=resumeScreen;
-      game.changeLanguage(event.target.value);
-      if (title) game.screen="title";
-      render(false); document.getElementById("language").focus();
-    }
+    if (event.target.id==="language") selectLanguage(event.target.value);
   });
   dialog.addEventListener("cancel",event=> { event.preventDefault(); closeModal(); });
-  document.addEventListener("visibilitychange",()=> { if (document.hidden) { autoRun=false; clearTimeout(autoTimer); } render(false); });
+  document.addEventListener("visibilitychange",()=> {
+    if (document.hidden) { autoRun=false; clearTimeout(autoTimer); }
+    // Opening the system share sheet can hide the tab without leaving the ending.
+    if (game.screen!=="teaser") render(false);
+  });
   render(false);
+}
+if (typeof document!=="undefined") {
+  if (typeof whenDemoReady==="function") whenDemoReady(startDemoPage);
+  else {
+    let storage;
+    try { storage=localStorage; } catch { storage={getItem:()=>null,setItem:()=>{throw Error("storage");}}; }
+    const game=new WebDemo(DEMO_RESOURCES,storage);
+    const address=/\/(ko|en|ja)\/(index\.html)?$/.exec(location.pathname);
+    const lang=address?.[1] || navigator.language?.slice(0,2).toLowerCase();
+    if (!game.s && lang) game.changeLanguage(DEMO_LANGS.includes(lang)?lang:"en");
+    startDemoPage(game);
+  }
 }

@@ -9,15 +9,94 @@ const FIRST_TOUCH = {
   a_chicken: ["art_umbrellas", "첫 리뷰가 “우산도 빌려주나요?”예요. 이름표가 붙은 두 자루를 대여함에 둬요.", "두 자루를 대여함에 넣기", "두 자루, 대여함에 넣었어요. 색이 같아서 한 자루가 야근한 줄 알았어요."],
   a_sleep: ["art_power", "일정표는 접어 뒀어요. 작업대 불도 꺼 주실래요?", "작업대 전원 내리기", "나갔다 오셔도 돼요. 저는 여기 있어요."]
 };
+// A cached pre-split HTML page still loads the complete resources.js first.
+const legacyDemoResources=globalThis.DEMO_RESOURCES;
+const DEMO_RESOURCES = legacyDemoResources || {content:{}, strings:{}, art:null};
+globalThis.DEMO_RESOURCES=DEMO_RESOURCES;
+const demoRevision=typeof document==="undefined" ? "" : document.currentScript?.src.match(/\?v=([a-f0-9]+)$/)?.[1] || "";
+const pendingDemoScripts=new Map();
+// Only the selected language is present after a cold reload. An old save
+// may still have quoted or joined lines from a previous language.
+const savedTextIndexes=new Map(), savedTextKeys=new Map();
+function registerDemoIndex(lang,index,revision) {
+  if (revision===demoRevision && DEMO_LANGS.includes(lang) && index && Object.keys(index).length)
+    savedTextIndexes.set(lang,index);
+}
+function savedTextKey(text) {
+  if (!savedTextKeys.size) return;
+  let code=0;
+  for (const char of text) code=(65599*code+char.codePointAt(0))>>>0;
+  return savedTextKeys.get(code);
+}
+function installSavedText(lang) {
+  const index=savedTextIndexes.get(lang);
+  const content=DEMO_RESOURCES.content[lang], strings=DEMO_RESOURCES.strings[lang];
+  const local=new Set();
+  function collect(value) {
+    if (typeof value==="string") local.add(value);
+    else if (value && typeof value==="object") Object.values(value).forEach(collect);
+  }
+  if (lang==="ko") collect(content);
+  const keys=(lang==="ko" ? [...local] : Object.keys(strings)).sort();
+  for (const [code,ref] of Object.entries(index)) savedTextKeys.set(Number(code),typeof ref==="number"?keys[ref]:ref);
+}
+function registerDemoLanguage(lang, content, strings, art, revision) {
+  if (demoRevision && revision!==demoRevision) return;
+  if (!DEMO_LANGS.includes(lang) || DEMO_RESOURCES.content[lang]) return;
+  if (!content?.actions?.length || !content.endings?.length || !content.disclaimer ||
+      !art?.ai_idle || (lang!=="ko" && !Object.keys(strings||{}).length)) return;
+  DEMO_RESOURCES.content[lang]=content;
+  DEMO_RESOURCES.strings[lang]=strings;
+  DEMO_RESOURCES.art=art;
+  // Earlier translations must now recognize strings from the newly loaded language.
+  DEMO_TRANSLATORS.delete(DEMO_RESOURCES);
+}
+const DEMO_LOAD = {
+  ko:["언어 자료를 불러오고 있어요.", "언어 자료를 불러오지 못했어요.", "다시 시도"],
+  en:["Loading language data…", "Couldn’t load language data.", "Try again"],
+  ja:["言語データを読み込んでいます。", "言語データを読み込めませんでした。", "再試行"]
+};
+function requestDemoLanguage(lang, done) {
+  if (!DEMO_LANGS.includes(lang)) return done(false);
+  if (DEMO_RESOURCES.content[lang]) return done(true);
+  requestDemoScript("resources-"+lang+".js",ok=>done(ok && !!DEMO_RESOURCES.content[lang]));
+}
+function requestDemoScript(file,done) {
+  // A failed sibling can be retried while the other download is still active.
+  const pending=pendingDemoScripts.get(file);
+  if (pending) { pending.push(done); return; }
+  const callbacks=[done];
+  pendingDemoScripts.set(file,callbacks);
+  const script=document.createElement("script");
+  script.src=file+(demoRevision ? "?v="+demoRevision : "");
+  function finish(ok) {
+    if (pendingDemoScripts.get(file)!==callbacks) return;
+    pendingDemoScripts.delete(file);
+    clearTimeout(timer);
+    script.onload=script.onerror=null;
+    script.remove();
+    for (const callback of callbacks) callback(ok);
+  }
+  script.onload=()=>finish(true);
+  script.onerror=()=>finish(false);
+  const timer=setTimeout(script.onerror,30000);
+  document.head.appendChild(script);
+}
+function readDemoSave(storage) {
+  try {
+    const raw=storage?.getItem(DEMO_SAVE);
+    return raw ? JSON.parse(raw) : undefined;
+  } catch { return null; }
+}
+
 class WebDemo {
-  constructor(resources, storage) {
-    this.resources = resources; this.storage = storage; this.lang = "ko";
+  constructor(resources, storage, lang="ko", record={saved:readDemoSave(storage)}) {
+    this.resources = resources; this.storage = storage; this.lang = lang;
     this.s = null; this.screen = "title"; this.notice = ""; this.resetDraft();
     try {
-      const raw = storage?.getItem(DEMO_SAVE);
-      if (raw) this.restore(JSON.parse(raw));
+      if (record.saved!==undefined) this.restore(record.saved);
     } catch {
-      this.s=null; this.screen="title"; this.lang="ko"; this.resetDraft();
+      this.s=null; this.screen="title"; this.lang=lang; this.resetDraft();
       this.notice="저장 파일을 읽지 못했어요. 기존 저장은 그대로 두었어요.";
     }
     this.loadContent();
@@ -37,7 +116,7 @@ class WebDemo {
       API.load(JSON.stringify(this.c)); return;
     }
     const canonical=new Map();
-    for (const table of Object.values(this.resources.strings)) for (const [ko,value] of Object.entries(table)) { canonical.set(ko,ko); canonical.set(value,ko); }
+    for (const lang of DEMO_LANGS) for (const [ko,value] of Object.entries(this.resources.strings[lang]||{})) { canonical.set(ko,ko); canonical.set(value,ko); }
     this.canonical=canonical;
     this.formats = [...canonical].filter(([k]) => /\{(?:\d|name|wrong)\}/.test(k) && k.replace(/\{[^}]+\}/g,"").trim()).sort((a,b) => b[0].length-a[0].length).map(([key,ko]) => {
       const value=this.table[ko]||ko;
@@ -53,9 +132,15 @@ class WebDemo {
   }
   text(value) {
     const input = String(value ?? "");
-    const ko=this.canonical.get(input)||input;
+    const ko=this.canonical.get(input)||savedTextKey(input)||input;
     if (this.table[ko]) return this.table[ko];
     if (this.lang==="ko" && ko!==input) return ko;
+    // A report may already have had the player's name substituted before saving.
+    const name=this.s?.name;
+    if (name && input!==name && input.includes(name)) {
+      const template=savedTextKey(input.replaceAll(name,"{name}"));
+      if (template?.includes("{name}")) return (this.table[template]||template).replaceAll("{name}",()=>this.text(name));
+    }
     if (this.lang==="ko" && /[가-힣]/.test(input)) return input;
     if (this.lang==="en" && !/[가-힣ㄱ-ㅎㅏ-ㅣぁ-ヿ一-龯]/.test(input)) return input;
     for (const {regex,value,indexes} of this.formats) {
@@ -75,7 +160,7 @@ class WebDemo {
       const out=[];
       for (let i=0;i<sentences.length;) {
         let n=sentences.length-i;
-        while (n>1 && (n===sentences.length || !this.canonical.has(sentences.slice(i,i+n).join(" ")))) n--;
+        while (n>1 && (n===sentences.length || !this.canonical.has(sentences.slice(i,i+n).join(" ")) && !savedTextKey(sentences.slice(i,i+n).join(" ")))) n--;
         out.push(this.text(sentences.slice(i,i+n).join(" "))); i+=n;
       }
       return out.join(" ");
@@ -116,7 +201,7 @@ class WebDemo {
   }
   save() {
     if (!this.s) return;
-    try { this.storage?.setItem(DEMO_SAVE,JSON.stringify(this.snapshot())); this.notice=""; }
+    try { this.storage.setItem(DEMO_SAVE,JSON.stringify(this.snapshot())); this.notice=""; }
     catch { this.notice="이 브라우저에서는 저장할 수 없어요. 탭을 닫으면 진행이 사라질 수 있어요."; }
   }
   defaultName() { return ({ko:"키우",en:"Kiwoo",ja:"キウ"})[this.lang]; }
@@ -127,7 +212,7 @@ class WebDemo {
     this.loadContent(); this.s=this.json("newGame",cleaned); this.resetDraft(); this.nameDraft=cleaned; this.screen="home"; this.save(); return true;
   }
   changeLanguage(lang) {
-    if (!DEMO_LANGS.includes(lang) || lang===this.lang) return;
+    if (!DEMO_LANGS.includes(lang) || !this.resources.content[lang] || lang===this.lang) return;
     const reverse=Object.fromEntries(Object.entries(this.table).map(([ko,v])=>[v,ko]));
     const next=this.resources.strings[lang] || {};
     const remap=value=> {
@@ -216,12 +301,19 @@ class WebDemo {
     this.save();
     return true;
   }
+  // Use the same checks for the footer prompt and for submission.
+  missingChoice(forecast) {
+    if (forecast.issue) return "issue";
+    if (forecast.week && !forecast.week.options.some(o=>o.id===this.choice.option)) return "option";
+    if (this.s.week===8) {
+      if (!["speed","evidence","neighbor"].includes(this.choice.fairTrack)) return "fairTrack";
+      if (!["forecast","flyer","note"].includes(this.choice.fairSource)) return "fairSource";
+      if (!["first","compare","ask"].includes(this.choice.fairMethod)) return "fairMethod";
+    }
+    return null;
+  }
   ready() {
-    if (this.screen!=="choice" || this.cursor!==3 || this.preview().issue) return false;
-    const week=this.preview().week;
-    if (week && !week.options.some(o=>o.id===this.choice.option)) return false;
-    return this.s.week!==8 || ["speed","evidence","neighbor"].includes(this.choice.fairTrack)
-      && ["forecast","flyer","note"].includes(this.choice.fairSource) && ["first","compare","ask"].includes(this.choice.fairMethod);
+    return this.screen==="choice" && this.cursor===3 && !this.missingChoice(this.preview());
   }
   commit() {
     if (!this.ready() || this.s.gen!==1 || this.s.week>8 || this.s.ending) return false;
@@ -261,3 +353,60 @@ class WebDemo {
   }
 }
 globalThis.WebDemo=WebDemo;
+
+// This deferred script runs before engine.js. Start the one language download
+// now, but leave API.load and save restoration to app.js once both are ready.
+function prepareDemo() {
+  let storage;
+  try { storage=localStorage; } catch { storage={getItem:()=>null,setItem:()=>{throw Error("storage");}}; }
+  const address=typeof location!=="undefined" && /\/(ko|en|ja)\/(index\.html)?$/.exec(location.pathname);
+  const browser=typeof navigator!=="undefined" && navigator.language?.slice(0,2).toLowerCase();
+  const fallback=address ? address[1] : browser ? (["ko","ja"].includes(browser)?browser:"en") : "ko";
+  const main=document.getElementById("main");
+  let launch, ready;
+  function load(lang,saved) {
+    const [loading,failed,retry]=DEMO_LOAD[lang];
+    document.documentElement.lang=lang;
+    main.innerHTML='<p class="panel" role="status">'+loading+'</p>';
+    // Only v1 resumes need the selected locale's reverse lookup. Start both
+    // scripts in parallel and ignore a late sibling after either one fails.
+    const resume=saved?.version===1 && saved.lang===lang;
+    let remaining=resume?2:1;
+    function loaded(ok) {
+      if (!remaining) return;
+      if (ok && --remaining) return;
+      remaining=0;
+      if (!ok) {
+        main.innerHTML='<p class="panel" role="alert">'+failed+'</p><button id="retry-language">'+retry+'</button>';
+        const retryButton=document.getElementById("retry-language");
+        function retryOnce() {
+          if (retryButton.onclick!==retryOnce) return;
+          retryButton.onclick=null;
+          begin();
+        }
+        retryButton.onclick=retryOnce;
+        return;
+      }
+      if (resume) installSavedText(lang);
+      ready=()=>{
+        const game=new WebDemo(DEMO_RESOURCES,storage,lang,{saved});
+        if (!game.s && lang!==fallback) return load(fallback,saved);
+        launch(game);
+      };
+      if (launch) ready();
+    }
+    requestDemoLanguage(lang,loaded);
+    if (resume) {
+      if (savedTextIndexes.has(lang)) loaded(true);
+      else requestDemoScript("saved-"+lang+".js",ok=>loaded(ok && savedTextIndexes.has(lang)));
+    }
+  }
+  function begin() {
+    const saved=readDemoSave(storage);
+    const lang=saved?.version===1 && DEMO_LANGS.includes(saved.lang) ? saved.lang : fallback;
+    load(lang,saved);
+  }
+  begin();
+  return start=>{ launch=start; if (ready) ready(); };
+}
+const whenDemoReady=typeof document!=="undefined" && !legacyDemoResources && prepareDemo();
