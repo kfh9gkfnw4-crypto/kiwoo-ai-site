@@ -106,7 +106,10 @@ summary { min-height: 48px; padding: 12px 0; cursor: pointer; }
 .ending-art { max-height: 300px; }
 .graduation-art { height: 200px; }
 .ending-art { aspect-ratio: 3 / 2; }
-.ending-card { text-align: center; }
+.ending-card { text-align: center; line-height: 1.45; overflow-wrap: anywhere; }
+.ending-card :is(p, h1) { white-space: pre-wrap; }
+.ending-card .raised { font-size: 18px; }
+.ending-card .ja-word { white-space: normal; }
 .phone[data-screen="teaser"] main { gap: 8px; }
 .phone[data-screen="teaser"] .panel { padding: 8px; }
 .phone[data-screen="teaser"] .ending-art { display: block; }

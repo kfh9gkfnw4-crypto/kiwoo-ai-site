@@ -83,15 +83,17 @@ function requestDemoScript(file,done) {
   document.head.appendChild(script);
 }
 function readDemoSave(storage) {
+  let raw;
   try {
-    const raw=storage?.getItem(DEMO_SAVE);
-    return raw ? JSON.parse(raw) : undefined;
-  } catch { return null; }
+    raw=storage.getItem(DEMO_SAVE);
+    return {raw,saved:raw===null ? undefined : JSON.parse(raw)};
+  } catch { return {raw,saved:null}; }
 }
 
 class WebDemo {
-  constructor(resources, storage, lang="ko", record={saved:readDemoSave(storage)}) {
+  constructor(resources, storage, lang="ko", record=readDemoSave(storage)) {
     this.resources = resources; this.storage = storage; this.lang = lang;
+    this.savedRaw=record.raw;
     this.s = null; this.screen = "title"; this.notice = ""; this.resetDraft();
     try {
       if (record.saved!==undefined) this.restore(record.saved);
@@ -117,6 +119,15 @@ class WebDemo {
     }
     const canonical=new Map();
     for (const lang of DEMO_LANGS) for (const [ko,value] of Object.entries(this.resources.strings[lang]||{})) { canonical.set(ko,ko); canonical.set(value,ko); }
+    // Old v1 reports can contain wording retired since the previous release.
+    // Current translations win over historical ones, as in the engine.
+    for (const table of Object.values(globalThis.savedOldText||{})) {
+      for (const [key,values] of Object.entries(table)) for (const old of values) {
+        if (!canonical.has(old)) canonical.set(old,globalThis.savedKeyAliases?.[key]||key);
+      }
+    }
+    // A news byline is the brand itself, not the glossary's pronunciation entry.
+    for (const {name} of this.c.rivals) canonical.set(name,name);
     this.canonical=canonical;
     this.formats = [...canonical].filter(([k]) => /\{(?:\d|name|wrong)\}/.test(k) && k.replace(/\{[^}]+\}/g,"").trim()).sort((a,b) => b[0].length-a[0].length).map(([key,ko]) => {
       const value=this.table[ko]||ko;
@@ -141,8 +152,9 @@ class WebDemo {
       const template=savedTextKey(input.replaceAll(name,"{name}"));
       if (template?.includes("{name}")) return (this.table[template]||template).replaceAll("{name}",()=>this.text(name));
     }
-    if (this.lang==="ko" && /[가-힣]/.test(input)) return input;
-    if (this.lang==="en" && !/[가-힣ㄱ-ㅎㅏ-ㅣぁ-ヿ一-龯]/.test(input)) return input;
+    // The engine can wrap a saved foreign question in a Korean speaker label.
+    if (this.lang==="ko" && /[가-힣]/.test(input) && !/["“\n]| · /.test(input)) return input;
+    if (this.lang==="en" && !/[가-힣ㄱ-ㅎㅏ-ㅣぁ-ヿ一-龯\n]| · /.test(input)) return input;
     for (const {regex,value,indexes} of this.formats) {
       const match = input.match(regex);
       if (match) return value.replace(/\{(?:\d|name|wrong)\}/g, key => {
@@ -201,7 +213,15 @@ class WebDemo {
   }
   save() {
     if (!this.s) return;
-    try { this.storage.setItem(DEMO_SAVE,JSON.stringify(this.snapshot())); this.notice=""; }
+    try {
+      const next=JSON.stringify(this.snapshot());
+      const current=this.storage.getItem(DEMO_SAVE);
+      // An unreadable slot or a newer save in another tab must survive this session.
+      if (this.savedRaw===undefined || (current!==this.savedRaw && current!==next)) throw Error("save");
+      this.storage.setItem(DEMO_SAVE,next);
+      this.savedRaw=next;
+      this.notice="";
+    }
     catch { this.notice="이 브라우저에서는 저장할 수 없어요. 탭을 닫으면 진행이 사라질 수 있어요."; }
   }
   defaultName() { return ({ko:"키우",en:"Kiwoo",ja:"キウ"})[this.lang]; }
@@ -354,24 +374,27 @@ class WebDemo {
 }
 globalThis.WebDemo=WebDemo;
 
-// This deferred script runs before engine.js. Start the one language download
-// now, but leave API.load and save restoration to app.js once both are ready.
+// This deferred script runs before engine.js. Start downloads now, but leave
+// API.load and save restoration to app.js once all dependencies are ready.
 function prepareDemo() {
   let storage;
   try { storage=localStorage; } catch { storage={getItem:()=>null,setItem:()=>{throw Error("storage");}}; }
   const address=typeof location!=="undefined" && /\/(ko|en|ja)\/(index\.html)?$/.exec(location.pathname);
+  const forced=address && location.protocol!=="file:" && address[1];
   const browser=typeof navigator!=="undefined" && navigator.language?.slice(0,2).toLowerCase();
   const fallback=address ? address[1] : browser ? (["ko","ja"].includes(browser)?browser:"en") : "ko";
   const main=document.getElementById("main");
   let launch, ready;
-  function load(lang,saved) {
+  function load(lang,record) {
+    const {saved}=record;
     const [loading,failed,retry]=DEMO_LOAD[lang];
     document.documentElement.lang=lang;
     main.innerHTML='<p class="panel" role="status">'+loading+'</p>';
-    // Only v1 resumes need the selected locale's reverse lookup. Start both
-    // scripts in parallel and ignore a late sibling after either one fails.
-    const resume=saved?.version===1 && saved.lang===lang;
-    let remaining=resume?2:1;
+    // Validate the save in its original language. Only the destination needs
+    // an index for old report fragments. Ignore late callbacks after failure.
+    const resume=saved?.version===1 && DEMO_LANGS.includes(saved.lang);
+    const translate=resume && saved.lang!==lang;
+    let remaining=translate?3:resume?2:1;
     function loaded(ok) {
       if (!remaining) return;
       if (ok && --remaining) return;
@@ -389,22 +412,30 @@ function prepareDemo() {
       }
       if (resume) installSavedText(lang);
       ready=()=>{
-        const game=new WebDemo(DEMO_RESOURCES,storage,lang,{saved});
-        if (!game.s && lang!==fallback) return load(fallback,saved);
+        // Another tab may have advanced while the language packs were loading.
+        if (readDemoSave(storage).raw!==record.raw) {
+          ready=null;
+          return begin();
+        }
+        // restore() sets the saved language before loading the engine.
+        const game=new WebDemo(DEMO_RESOURCES,storage,lang,record);
+        if (!game.s && lang!==fallback) return load(fallback,record);
+        if (game.s && game.lang!==lang) game.changeLanguage(lang);
         launch(game);
       };
       if (launch) ready();
     }
     requestDemoLanguage(lang,loaded);
+    if (translate) requestDemoLanguage(saved.lang,loaded);
     if (resume) {
       if (savedTextIndexes.has(lang)) loaded(true);
       else requestDemoScript("saved-"+lang+".js",ok=>loaded(ok && savedTextIndexes.has(lang)));
     }
   }
   function begin() {
-    const saved=readDemoSave(storage);
+    const record=readDemoSave(storage), {saved}=record;
     const lang=saved?.version===1 && DEMO_LANGS.includes(saved.lang) ? saved.lang : fallback;
-    load(lang,saved);
+    load(forced || lang,record);
   }
   begin();
   return start=>{ launch=start; if (ready) ready(); };

@@ -207,10 +207,13 @@ function demoView(m, modal=null) {
       +card(p(m.fill(ending[fields[m.cut]])))+(m.cut===2?picture:"");
     actions=button(m.cut===2?"48주 전체 판 소개":"다음","next-graduation",{primary:true});
   } else if (m.screen==="teaser") {
-    const ending=m.c.endings.find(x=>x.id===m.s.ending);
+    const ending=firstEndingCard(m);
     main=card(p("앱에서는 48주를 키우고, 결말은 78가지예요.")+p("데모는 여기까지예요. 앱에서는 1주 차부터 새로 키워요."))
-      +button("결말 카드 공유","share")+`<p id="share-status" class="panel" role="status" hidden></p>`
-      +`<section class="panel ending-card">${img("end_"+ending.id,"scene ending-art")}${p(m.s.name)}<h1>${e(ending.title)}</h1>${p(m.fill(ending.last))}<p class="small">${e("App Store에서 “Kiwoo AI” 검색")}</p></section>`;
+      +button(ending.share,"share")+`<p id="share-status" class="panel" role="status" hidden></p>`
+      +`<section class="panel ending-card">${img("end_"+m.s.ending,"scene ending-art")}`
+      +`<p class="raised">${escapeHTML(ending.name)}</p><h1>${escapeHTML(ending.title)}</h1>`
+      +ending.lines.map(line=>`<p>${escapeHTML(line)}</p>`).join("")
+      +`<p><em>${escapeHTML(ending.last)}</em></p><p class="small">${escapeHTML(ending.search)}</p></section>`;
     actions=`<a class="store" href="${STORE_LINK.replaceAll("&","&amp;")}" target="_blank" rel="noopener">${e("App Store에서 받기")}</a><div class="week-actions">${button("다시 하기","replay")}${button("처음 화면으로","title")}</div>`;
   }
   main=warning+main;
@@ -267,8 +270,14 @@ function demoView(m, modal=null) {
 globalThis.demoView=demoView;
 
 const jaWords=typeof Intl.Segmenter==="function"?new Intl.Segmenter("ja",{granularity:"word"}):null;
+function firstEndingCard(game) {
+  const search="App Store에서 “Kiwoo AI” 검색";
+  const card=game.json("firstCard",game.state());
+  card.search=game.lang==="ko"?search:WEB_COPY[search][game.lang==="en"?0:1];
+  return card;
+}
 function shareRows(game,ending,inner,measure) {
-  const rows=[{row:STORE_NAME[game.lang],size:36,weight:"bold"}];
+  const rows=[];
   function add(text,size,weight="") {
     for (const part of text.split("\n")) {
       const words=game.lang==="ja" && jaWords ? Array.from(jaWords.segment(part),x=>x.segment)
@@ -280,21 +289,33 @@ function shareRows(game,ending,inner,measure) {
         else units.push(word);
       }
       let row="";
-      for (const unit of units) {
+      for (let unit of units) {
         if (row && measure(row+unit,size,weight)>inner) {
-          rows.push({row:row.trimEnd(),size,weight});
-          row=unit.trimStart();
-        } else row+=unit;
+          if (row.trimEnd()) rows.push({row:row.trimEnd(),size,weight});
+          row="";
+          unit=unit.trimStart();
+        }
+        // A single unbroken word can be wider than the card.
+        if (measure(unit,size,weight)>inner) {
+          const chars=Array.from(unit);
+          while (chars.length && measure(chars.join(""),size,weight)>inner) {
+            let n=1;
+            while (n<chars.length && measure(chars.slice(0,n+1).join(""),size,weight)<=inner) n++;
+            while (n>1 && /^[\p{Pe}\p{Pf}、。！？ー….,!?:;¹]$/u.test(chars[n])) n--;
+            rows.push({row:chars.splice(0,n).join(""),size,weight});
+          }
+          unit=chars.join("");
+        }
+        row+=unit;
       }
       if (row || !part) rows.push({row:row.trimEnd(),size,weight});
     }
   }
-  add(game.s.name,44);
-  add(game.text("{0}세대 졸업").replace("{0}","1")+" · "+game.text("{0}주차").replace("{0}","8"),36);
-  add(game.text(ending.title),68,"bold");
-  add(game.fill(ending.last),44);
-  const search="App Store에서 “Kiwoo AI” 검색";
-  add(game.lang==="ko"?search:WEB_COPY[search][game.lang==="en"?0:1],36);
+  add(ending.name,52);
+  add(ending.title,68,"bold");
+  for (const line of ending.lines) add(line,44);
+  add(ending.last,44,"italic");
+  add(ending.search,36);
   return rows;
 }
 
@@ -370,7 +391,7 @@ function startDemoPage(game) {
     g.drawImage(picture,pad,pad,inner,height);
     g.fillStyle="#202820"; g.textAlign="center"; g.textBaseline="middle";
     let y=pad+height+40;
-    for (const {row,size,weight} of rows) { g.font=`${weight} ${size}px ${font}`; g.fillText(row,width/2,y+size*.75); y+=size*1.5; }
+    for (const {row,size,weight} of rows) { g.font=`${weight} ${size}px ${font}`; g.fillText(row,width/2,y+size*.75,inner); y+=size*1.5; }
     return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error("card")),"image/png"));
   }
   async function shareCard(button) {
@@ -381,8 +402,8 @@ function startDemoPage(game) {
     let step="image";
     const t=value=>game.lang==="ko"?value:WEB_COPY[value][game.lang==="en"?0:1];
     try {
-      const ending=game.c.endings.find(x=>x.id===game.s.ending), picture=new Image();
-      picture.src=`art/${game.resources.art["end_"+ending.id]}.webp`;
+      const ending=firstEndingCard(game), picture=new Image();
+      picture.src=`art/${game.resources.art["end_"+game.s.ending]}.webp`;
       await picture.decode();
       if (!button.isConnected) return;
       step="png";
@@ -427,6 +448,13 @@ function startDemoPage(game) {
         if (title && game.s) game.screen=resumeScreen;
         game.changeLanguage(lang);
         if (title) game.screen="title";
+        if (typeof location!=="undefined" && location.protocol!=="file:" && typeof history!=="undefined") {
+          const path=location.pathname.replace(/\/(ko|en|ja)\/(?=index\.html$|$)/,"/"+lang+"/");
+          if (path!==location.pathname) {
+            try { history.replaceState(history.state,"",path+location.search+location.hash); }
+            catch { /* A restricted history must not interrupt play or saving. */ }
+          }
+        }
       } else modal.failed=lang;
       render(false);
       document.getElementById("language").focus();
@@ -451,7 +479,7 @@ function startDemoPage(game) {
       else if (act==="close") { closeModal(); return; }
       else if (act==="continue") game.screen=resumeScreen==="title"?(game.s.ending?"graduation":"home"):resumeScreen;
       else if (act==="new" || act==="replay") {
-        if (game.s && !confirm(game.lang==="ko"?"새로 시작해 데모 저장을 덮어쓸까요?":WEB_COPY["새로 시작해 데모 저장을 덮어쓸까요?"][game.lang==="en"?0:1])) return;
+        if ((game.s || game.savedRaw!=null) && !confirm(game.lang==="ko"?"새로 시작해 데모 저장을 덮어쓸까요?":WEB_COPY["새로 시작해 데모 저장을 덮어쓸까요?"][game.lang==="en"?0:1])) return;
         if (!game.start(act==="replay"?game.s.name:document.getElementById("name").value)) {
           game.notice=game.lang==="ko"?"이름 길이를 확인해 주세요.":WEB_COPY["이름 길이를 확인해 주세요."][game.lang==="en"?0:1];
         }
@@ -529,9 +557,9 @@ if (typeof document!=="undefined") {
     let storage;
     try { storage=localStorage; } catch { storage={getItem:()=>null,setItem:()=>{throw Error("storage");}}; }
     const game=new WebDemo(DEMO_RESOURCES,storage);
-    const address=/\/(ko|en|ja)\/(index\.html)?$/.exec(location.pathname);
-    const lang=address?.[1] || navigator.language?.slice(0,2).toLowerCase();
-    if (!game.s && lang) game.changeLanguage(DEMO_LANGS.includes(lang)?lang:"en");
+    const address=typeof location!=="undefined" && /\/(ko|en|ja)\/(index\.html)?$/.exec(location.pathname);
+    const lang=address?.[1] || globalThis.navigator?.language?.slice(0,2).toLowerCase();
+    if (lang && (!game.s || address && location.protocol!=="file:")) game.changeLanguage(DEMO_LANGS.includes(lang)?lang:"en");
     startDemoPage(game);
   }
 }
